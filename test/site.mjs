@@ -13,6 +13,7 @@ const pages = {
       <label for="pw">Password</label><input id="pw" name="pw" type="password" value="hunter2">
       <label>Plan <select name="plan"><option value="f">Free</option><option value="p">Pro</option></select></label>
       <label><input type="checkbox" name="terms"> I agree</label>
+      <label>Card <input name="cardnumber" value="4111111111111111"></label><label>Code <input id="cvc" value="737"></label>
       <label>Date <input type="date" name="date"></label>
       <label>Bio <textarea name="bio"></textarea></label>
       <label>Files <input type="file" name="file" multiple onchange="out.textContent = 'files ' + [...this.files].map(f => f.name + ':' + f.size).join()"></label>
@@ -67,7 +68,7 @@ const pages = {
     <button onclick="onbeforeunload = e => e.preventDefault(); out.textContent='armed'">Arm</button><output id="out"></output>`),
 
   "/tricky": () => page(`<input type="file" id="up" style="display:none"><button onclick="up.click()">Upload</button>
-    <button onclick="setTimeout(() => up.click(), 150)">Upload later</button><button onclick="window.close()">Close me</button>
+    <button onclick="setTimeout(() => up.click(), 150)">Upload later</button><button onclick="up.showPicker()">Pick now</button><button onclick="window.close()">Close me</button>
     <div id="w" style="height:60px;background:#eee">wheel area</div><a href="/second" target="_blank">User link</a>
     <a href="/second" target="_blank" rel="noopener">Safe link</a><p id="log"></p><script>
       up.addEventListener("click", e => setTimeout(() => log.textContent += "prevented=" + e.defaultPrevented + ";"));

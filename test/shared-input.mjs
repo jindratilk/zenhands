@@ -72,7 +72,7 @@ export function inputTests({ basic }) {
   test("forms: dropdown, checkbox, date, editor, and no native popups", async () => {
     await t.open("/form");
     const outline = await run("read");
-    assert.ok(!outline.includes("hunter2"), "a password must never reach the agent through read_page");
+    for (const secret of ["hunter2", "4111", "737"]) assert.ok(!outline.includes(secret), "secrets must never reach the agent through read_page");
     assert.match(outline, /textbox "Password" \[ref_\d+\] value=\(hidden\)/);
     assert.match(await t.fails("click", await ref("Plan combobox")), /native dropdown.*form_input.*Free \| Pro/);
     assert.match(await t.fails("click", await ref("Files file input")), /file_upload/);

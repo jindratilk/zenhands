@@ -57,6 +57,7 @@ test("code with a side effect never runs twice", async () => {
   await t.fails("js", "window.n = (window.n || 0) + 1; JSON.parse('{')");
   await t.fails("js", "window.n = (window.n || 0) + 1; document.querySelector('!')");
   assert.equal(await js("window.n"), "2");
+  assert.equal(await js("var gone = document.querySelector('#nope')"), "undefined");
 });
 
 test("a styled upload button opens no file picker", async () => {
@@ -70,6 +71,9 @@ test("a styled upload button opens no file picker", async () => {
   await click("Upload later");
   await sleep(500);
   assert.equal(await js("log.textContent.match(/;/g).length"), "2", "both buttons did press the hidden input");
+  assert.match(await click("Pick now"), /file or color picker was kept closed/);
+  await js("up.click()");
+  await sleep(300);
   assert.equal(await t.user.chrome("return window.pickers"), 0);
 });
 
@@ -137,7 +141,33 @@ test("Stop from the popup holds until the user lets the agent go on", async () =
   assert.equal(await press(), "Stop");
   assert.match(await t.fails("read"), /pressed Stop/);
   assert.match(await t.fails("done"), /pressed Stop/);
+  assert.match(await t.fails("open", t.site.url, "--session", "another-name"), /pressed Stop/);
   assert.match(await t.fails("open", t.site.url), /pressed Stop/);
   assert.equal(await press(), "Continue");
   await run("read");
+});
+
+test("links from other apps and links in a second window open in front while an agent acts", async () => {
+  const { user } = t;
+  await t.open("/mouse");
+  const button = await ref("Press me");
+  await run("click", button);
+  const external = await user.chrome(`browserDOMWindow.openURI(Services.io.newURI(arguments[0]), null, Ci.nsIBrowserDOMWindow.OPEN_NEWTAB, Ci.nsIBrowserDOMWindow.OPEN_EXTERNAL, Services.scriptSecurityManager.createNullPrincipal({}));
+    return new Promise(r => setTimeout(r, 500)).then(() => { const url = gBrowser.selectedBrowser.currentURI.pathQueryRef; gBrowser.selectedTab = window.userTab; return url })`, t.site.url + "/second?external");
+  assert.equal(external, "/second?external");
+
+  await user.chrome(`const url = arguments[0]; const w = OpenBrowserWindow(); return new Promise(r => w.addEventListener("load", () => setTimeout(() => {
+    w.gBrowser.selectedTab = w.gBrowser.addTrustedTab(url); window.second = w; setTimeout(r, 900) }, 900), { once: true })).then(() => true)`, t.site.url + "/tricky?second");
+  await user.send("Marionette:SetContext", { value: "content" });
+  for (const handle of await user.send("WebDriver:GetWindowHandles", {})) {
+    await user.send("WebDriver:SwitchToWindow", { handle, focus: false });
+    if ((await user.send("WebDriver:GetCurrentURL", {})).value.endsWith("?second")) break;
+  }
+  const { value: link } = await user.send("WebDriver:FindElement", { using: "link text", value: "User link" });
+  await run("click", button);
+  await user.send("WebDriver:ElementClick", { id: Object.values(link)[0] });
+  await user.send("Marionette:SetContext", { value: "chrome" });
+  await sleep(500);
+  const front = await user.chrome(`return gBrowser.selectedBrowser.currentURI.pathQueryRef`); // Marionette now looks from the second window
+  assert.equal(front, "/second");
 });

@@ -75,13 +75,14 @@ this.zenhands = class extends ExtensionAPI {
   }
 
   // The quiet settings are browser-wide, so a link the user clicks meanwhile would open in the background too. Put that right.
-  handleEvent({ target: tab }) {
+  handleEvent({ target: tab, detail }) {
     // Only tabs that were meant to open in front come through BrowserDOMWindow. Cmd-click takes another way.
     if (!this.quiet || !/BrowserDOMWindow/.test(new Error().stack)) return;
     const { gBrowser } = tab.ownerDocument.defaultView;
     const { opener, crossGroupOpener } = tab.linkedBrowser.browsingContext ?? {};
     const from = (opener ?? crossGroupOpener)?.top.embedderElement;
-    if (from !== gBrowser.selectedBrowser || gBrowser.selectedTab.hasAttribute("zenhands")) return;
+    const clicked = from === gBrowser.selectedBrowser && !gBrowser.selectedTab.hasAttribute("zenhands");
+    if (!clicked && !detail.fromExternal) return; // external: a link from another app
     Services.tm.dispatchToMainThread(() => {
       if (tab.isConnected) gBrowser.selectedTab = tab;
     });
@@ -130,6 +131,8 @@ this.zenhands = class extends ExtensionAPI {
 
   setQuiet(on) {
     this.quiet = on;
+    // The settings reach every window, so every window needs the correction in handleEvent
+    if (on) for (const win of Services.wm.getEnumerator("navigator:browser")) if (!this.windows.has(win)) this.prepare(win);
     const defaults = Services.prefs.getDefaultBranch("");
     this.saved ??= {};
     for (const [prefs, type] of [[QUIET_PREFS, "BoolPref"], [QUIET_INT_PREFS, "IntPref"]]) {

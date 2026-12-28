@@ -71,6 +71,24 @@ test("dialogs: reported, block other actions, can be answered", async () => {
   assert.equal((await userView()).onOwnTab, true);
 });
 
+test("agents are kept apart, and the user's tabs are out of reach", async () => {
+  const mine = await run("open", t.site.url, "--session", "one");
+  const id = /"tabId":(\d+)/.exec(mine)[1];
+  assert.match(await t.fails("read", "--tab", id, "--session", "two"), /not one of yours/);
+  assert.match(await run("tabs", "--session", "two"), /no tabs yet/);
+  for (const guess of [1, 2, 3]) assert.match(await t.fails("read", "--tab", guess, "--session", "one"), /not one of yours/);
+  assert.ok(!(await run("tabs", "--session", "one")).includes("private"));
+  await run("done", "--session", "one");
+  assert.match(await t.fails("read", "--tab", id, "--session", "one"), /no tab|not one of yours/);
+  assert.ok((await t.user.chrome("return gBrowser.tabs.length")) > 1, "done leaves tabs open");
+});
+
+test("closing a tab does not move the user", async () => {
+  await run("open", t.site.url, "--session", "closer");
+  await run("close", "--session", "closer");
+  assert.equal((await userView()).onOwnTab, true);
+});
+
 test("the tab is marked in the sidebar and in the page, and the user can stop the agent", async () => {
   const id = await t.open("/mouse");
   const agentTab = `[...gBrowser.tabs].find(t => t.linkedBrowser.currentURI.spec.endsWith("/mouse"))`;
@@ -95,22 +113,4 @@ test("the tab is marked in the sidebar and in the page, and the user can stop th
   await t.user.chrome(`return gBrowser.selectedBrowser.browsingContext.currentWindowGlobal.getActor("ZenHands").sendQuery("js", { code: "document.querySelector('zenhands-overlay').click(); document.elementFromPoint(innerWidth / 2 + 80, innerHeight - 36).click()" })`);
   assert.match(await t.fails("tabs"), /pressed Stop/);
   await t.user.chrome("gBrowser.selectedTab = window.userTab");
-});
-
-test("agents are kept apart, and the user's tabs are out of reach", async () => {
-  const mine = await run("open", t.site.url, "--session", "one");
-  const id = /"tabId":(\d+)/.exec(mine)[1];
-  assert.match(await t.fails("read", "--tab", id, "--session", "two"), /not one of yours/);
-  assert.match(await run("tabs", "--session", "two"), /no tabs yet/);
-  for (const guess of [1, 2, 3]) assert.match(await t.fails("read", "--tab", guess, "--session", "one"), /not one of yours/);
-  assert.ok(!(await run("tabs", "--session", "one")).includes("private"));
-  await run("done", "--session", "one");
-  assert.match(await t.fails("read", "--tab", id, "--session", "one"), /no tab|not one of yours/);
-  assert.ok((await t.user.chrome("return gBrowser.tabs.length")) > 1, "done leaves tabs open");
-});
-
-test("closing a tab does not move the user", async () => {
-  await run("open", t.site.url, "--session", "closer");
-  await run("close", "--session", "closer");
-  assert.equal((await userView()).onOwnTab, true);
 });

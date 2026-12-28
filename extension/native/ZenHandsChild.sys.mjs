@@ -26,21 +26,38 @@ export class ZenHandsChild extends JSWindowActorChild {
     };
     const events = [["contextmenu", false], ["dragstart", false], ["mozshowdropdown", true], ["MozOpenDateTimePicker", true]];
     for (const [type, capture] of events) root.addEventListener(type, block, { capture, wantUntrusted: false });
-    // Styled upload buttons press a hidden file input from script, sometimes a moment later
-    const picker = e => {
-      const el = e.composedTarget;
-      if (el?.localName !== "input" || !["file", "color"].includes(el.type)) return;
-      e.preventDefault();
-      blocked.push(el.type);
-    };
-    root.addEventListener("click", picker, { capture: true, wantUntrusted: true });
-    setTimeout(() => root.removeEventListener("click", picker, { capture: true }), 600);
+    this.guardPickers(blocked);
     try {
       this[kind](args);
     } finally {
       for (const [type, capture] of events) root.removeEventListener(type, block, { capture });
     }
     return { blocked };
+  }
+
+  /** Styled upload buttons open a hidden file input from script, sometimes a moment after the click. */
+  guardPickers(blocked) {
+    const root = this.docShell.chromeEventHandler;
+    const opensPicker = el => el?.localName === "input" && ["file", "color"].includes(el.type);
+    const onClick = e => {
+      if (!opensPicker(e.composedTarget)) return;
+      e.preventDefault();
+      blocked.push(e.composedTarget.type);
+    };
+    root.addEventListener("click", onClick, { capture: true, wantUntrusted: true });
+
+    // showPicker() fires no event
+    const { prototype } = Cu.waiveXrays(this.contentWindow).HTMLInputElement;
+    const { showPicker } = prototype;
+    prototype.showPicker = Cu.exportFunction(function () {
+      if (opensPicker(this)) blocked.push(this.type);
+      else showPicker.call(this);
+    }, this.contentWindow);
+
+    setTimeout(() => {
+      root.removeEventListener("click", onClick, { capture: true });
+      if (!Cu.isDeadWrapper(prototype)) prototype.showPicker = showPicker;
+    }, 600);
   }
 
   mouse({ events, modifiers = [] }) {
@@ -102,6 +119,7 @@ export class ZenHandsChild extends JSWindowActorChild {
 
   // Runs like the devtools console: in the page, but not blocked by the site's Content-Security-Policy.
   async js({ code }) {
+    this.guardPickers([]);
     const win = this.contentWindow;
     const sandbox = new Cu.Sandbox(win, { sandboxPrototype: win, wantXrays: false, sameZoneAs: win });
     // Only code that never started may be tried again in another form, or its effects would happen twice
@@ -110,15 +128,15 @@ export class ZenHandsChild extends JSWindowActorChild {
     const isSyntaxError = e => e?.name === "SyntaxError" && !sandbox.__ran;
     let value;
     try {
-      value = run(`__ran = true; ${code}`);
+      value = run(`__ran = true; void 0; ${code}`);
     } catch (e) {
       if (!isSyntaxError(e)) throw new Error(String(e));
       try {
-        value = run(`__ran = true; (async () => (${code}\n))()`);
+        value = run(`__ran = true; void 0; (async () => (${code}\n))()`);
       } catch (e2) {
         if (!isSyntaxError(e2)) throw new Error(String(e2));
         try {
-          value = run(`__ran = true; (async () => {${code}\n})()`);
+          value = run(`__ran = true; void 0; (async () => {${code}\n})()`);
         } catch (e3) {
           throw new Error(String(e3));
         }

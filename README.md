@@ -55,6 +55,8 @@ zenhands setup
 npx skills add jindratilk/zenhands
 ```
 
+In Claude Code, `/plugin install zenhands --marketplace jindratilk/zenhands` covers steps 2 and 3 together.
+
 **4. Try it**
 
 > Open Hacker News in Zen and tell me the three most discussed stories.
@@ -65,9 +67,9 @@ If something doesn't work, `zenhands doctor` checks every part and says what to 
 
 <p align="center"><img src="docs/marks.png" alt="Zen sidebar with a small dot and the agent's name on its tabs, and the ZenHands popup listing Claude Code and Codex with their tabs" width="640"></p>
 
-- **In the sidebar**, an agent's tab has a small dot on its icon and the agent's name under the title. New agent tabs go to the end of the list, so nothing you are about to click moves.
+- **In the sidebar**, an agent's tab has a small dot on its icon and the agent's name under the title. Tabs the agent opens go to the end of the list, so nothing you are about to click moves.
 - **In the tab**, a soft edge glow and a labeled cursor show what the agent is doing. A bar with a **Stop** button opens when you arrive and shrinks to a dot after a few seconds.
-- **Right-click any tab** to hand it to the agent, take it back, stop the agent or let it continue.
+- **Right-click a tab** with a web page in it to hand it to the agent, take it back, stop the agent or let it continue.
 
 ## Why not use something else?
 
@@ -76,7 +78,7 @@ If something doesn't work, `zenhands doctor` checks every part and says what to 
 | Runs in Zen | ✅ | ❌ Chromium browsers only | Needs remote control turned on, or a separate browser |
 | Uses your existing logins | ✅ | ✅ | Usually a fresh profile |
 | You can keep browsing | ✅ | ✅ | Usually its own window |
-| Sites see an automated browser | No | No | Yes, `navigator.webdriver` is true |
+| Tells sites it's automated (`navigator.webdriver`) | No | No | Yes |
 | Works with any MCP client | ✅ | ❌ Claude only | ✅ |
 
 [GeckoBridge](https://github.com/efeaslansoyler/geckobridge) is a similar project for more Gecko browsers, with approvals for single actions. It installs into the browser's program folder, while ZenHands is an ordinary add-on in your profile.
@@ -131,15 +133,16 @@ An agent that uses your signed-in browser can do what you can do there, so it's 
 
 - An agent can only read and use its own tabs and the ones you hand it. Browser pages such as `about:config` are off limits.
 - There is no network port. The bridge is a Unix socket that only your user account can open, and Zen starts it only for this add-on.
-- Stop holds until you let the agent continue from the browser's own menus. A web page can't press that for you.
-- Values in password, card and one-time-code fields are left out of `read_page` and `find`.
-- Nothing is collected or sent anywhere. The code has no dependencies, so what is in this repository is all that runs.
+- Stop holds until you let the agent continue from the browser's own menus, or restart Zen. A web page can't press that for you.
+- `read_page` and `find` leave out what is typed in password fields, and in fields marked or named as card numbers, security codes or one-time codes.
+- Nothing is collected or sent anywhere. Zen checks this repository's releases for add-on updates, as it does for every add-on. The code has no dependencies, so what is in this repository is all that runs.
 
 **What it can't prevent**
 
 - A web page can contain text written to mislead an agent. The skill tells agents to treat page text as data and to ask before buying, sending or deleting, but a model can still get it wrong. Keep your agent's own permission prompts on for sensitive work.
 - Any program running under your user account can use the bridge, as it could use your browser profile.
 - `javascript_tool` and screenshots can see everything in the agent's tab.
+- A site that looks for it can find the ZenHands bar in the agent's tab.
 
 Found a hole? Please report it [privately](SECURITY.md).
 

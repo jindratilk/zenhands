@@ -10,7 +10,7 @@ const TOOL_LIMIT = 80_000;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const within = (ms, work, what) => {
   let timer;
-  const late = new Promise((_, fail) => (timer = setTimeout(() => fail(new Error(`${what} took longer than ${ms / 1000}s. The page may still be busy; the tab is free for other actions.`)), ms)));
+  const late = new Promise((_, fail) => (timer = setTimeout(() => fail(new Error(`${what} took longer than ${ms / 1000}s. The page may be busy. Check what happened before you try again.`)), ms)));
   return Promise.race([work, late]).finally(() => clearTimeout(timer));
 };
 
@@ -138,7 +138,8 @@ browser.tabs.onCreated.addListener(async created => {
   if (created.active && opener.background && opener.userTab) {
     await browser.tabs.update(opener.userTab, { active: true }).catch(() => {});
   }
-  touch(tab);
+  if (tab.session.stopped) show(tab, "stopped");
+  else touch(tab);
 });
 
 browser.webNavigation.onDOMContentLoaded.addListener(({ tabId, frameId }) => {
@@ -592,7 +593,9 @@ const tabTools = {
 const STOPPED = "The user pressed Stop. Leave their browser alone and ask what they want. To let you go on, they right-click your tab (or open the ZenHands button) and choose to continue.";
 
 async function run(session, tool, args = {}) {
-  if (session.stopped && tool !== "status") throw new Error(STOPPED);
+  // In a shell, a new session name is all it would take to get around Stop, so there it covers them all
+  const stopped = session.stopped || session.shell && [...sessions.values()].some(s => s.shell && s.stopped);
+  if (stopped && tool !== "status") throw new Error(STOPPED);
   if (Object.hasOwn(sessionTools, tool)) return sessionTools[tool](session, args);
   if (!Object.hasOwn(tabTools, tool)) throw new Error(`Unknown tool "${tool}".`);
 
@@ -616,8 +619,7 @@ async function run(session, tool, args = {}) {
     if (!owned.has(tab.id)) throw new Error(`Tab ${tab.id} was closed.`);
     tab.busy = true;
     try {
-      await touch(tab);
-      return await within(TOOL_LIMIT, tabTools[tool](tab, rest), tool);
+      return await within(TOOL_LIMIT, touch(tab).then(() => tabTools[tool](tab, rest)), tool);
     } finally {
       tab.busy = false;
       tab.lastUsed = Date.now();
@@ -652,7 +654,7 @@ async function onBridgeMessage({ client, id, hello, closed, tool, args }) {
   if (hello) {
     let session = sessions.get(hello.session);
     if (!session) {
-      session = { id: hello.session, stopped: false, tabs: new Map(), persistent: 0 };
+      session = { id: hello.session, stopped: false, tabs: new Map(), persistent: 0, shell: !hello.persistent };
       sessions.set(session.id, session);
     }
     session.name = String(hello.name || "An agent").slice(0, 40);
@@ -685,8 +687,8 @@ const newest = () => [...sessions.values()].filter(s => !s.stopped && (s.tabs.si
 
 /** Everything here comes from the user, through browser UI that pages can't touch. */
 async function control(op, { tabId, session: id }) {
-  const chosen = id ? [sessions.get(id)] : owned.has(tabId) ? [owned.get(tabId).session] : [...sessions.values()];
-  if (op === "stop" || op === "resume") for (const s of chosen) if (s) setStopped(s, op === "stop");
+  const chosen = id ? sessions.get(id) : owned.get(tabId)?.session;
+  if (chosen && (op === "stop" || op === "resume")) setStopped(chosen, op === "stop");
   if (op === "give") {
     const session = newest();
     if (session) await show(own(session, tabId), "idle");

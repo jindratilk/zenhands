@@ -111,7 +111,8 @@ if (!globalThis.zenhandsPage) {
     return clean(el.getAttribute("alt") ?? el.getAttribute("title") ?? el.getAttribute("placeholder") ?? "");
   };
 
-  const isSecret = el => el.type === "password" || /(^|\s)(cc-|one-time-code|current-password|new-password)/.test(el.autocomplete ?? "");
+  const isSecret = el => el.type === "password" || /(^|\s)(cc-|one-time-code|current-password|new-password)/.test(el.autocomplete ?? "") ||
+    /card.?(num|no\b)|cc.?(num|no\b)|cvc|cvv|csc|security.?code|card.?code|\botp|one.?time/i.test(`${el.name} ${el.id}`);
 
   const stateOf = (el, role) => {
     const out = [];
