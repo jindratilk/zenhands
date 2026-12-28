@@ -1,0 +1,21 @@
+[
+  {
+    "namespace": "zenhands",
+    "description": "Optional Gecko-internal layer. Everything else in the add-on uses public WebExtension APIs and keeps working without it.",
+    "functions": [
+      {
+        "name": "call",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          { "name": "op", "type": "string" },
+          { "name": "tabId", "type": "integer" },
+          { "name": "args", "type": "any", "optional": true }
+        ]
+      }
+    ],
+    "events": [
+      { "name": "onDialog", "type": "function", "parameters": [{ "name": "tabId", "type": "integer" }, { "name": "dialog", "type": "any" }] }
+    ]
+  }
+]

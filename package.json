@@ -1,0 +1,16 @@
+{
+  "name": "zenhands",
+  "version": "0.1.0",
+  "description": "Zen Browser MCP server and CLI. Lets Claude Code, Codex and other AI agents work in your signed-in Zen Browser, in background tabs, while you keep browsing.",
+  "keywords": ["zen-browser", "zen", "mcp", "mcp-server", "model-context-protocol", "browser-automation", "ai-agent", "claude-code", "codex", "computer-use", "browser-control", "cli", "firefox"],
+  "homepage": "https://github.com/jindratilk/zenhands#readme",
+  "bugs": "https://github.com/jindratilk/zenhands/issues",
+  "repository": { "type": "git", "url": "git+https://github.com/jindratilk/zenhands.git" },
+  "license": "MIT",
+  "type": "module",
+  "bin": { "zenhands": "bin/zenhands.mjs" },
+  "files": ["bin", "src", "extension", "skills"],
+  "engines": { "node": ">=22.2" },
+  "os": ["darwin", "linux"],
+  "scripts": { "test": "node --test --test-timeout=60000 'test/*.test.mjs'" }
+}

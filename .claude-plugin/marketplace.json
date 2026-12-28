@@ -1,0 +1,5 @@
+{
+  "name": "zenhands",
+  "owner": { "name": "jindratilk" },
+  "plugins": [{ "name": "zenhands", "source": "./", "description": "Lets Claude Code work in your signed-in Zen Browser, in marked background tabs, while you keep browsing." }]
+}

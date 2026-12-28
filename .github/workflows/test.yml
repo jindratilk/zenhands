@@ -1,0 +1,58 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * *" # Zen updates often. Find out before users do.
+
+permissions:
+  contents: read
+
+jobs:
+  zen:
+    name: Zen ${{ matrix.zen }}, ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        zen: [latest, twilight] # twilight is Zen's preview of the next version
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - name: Get Zen
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          tag=${{ matrix.zen == 'twilight' && '$(gh api repos/zen-browser/desktop/git/matching-refs/tags/twilight --jq ".[-1].ref | ltrimstr(\"refs/tags/\")")' || '' }}
+          if [ "$RUNNER_OS" = macOS ]; then
+            gh release download $tag -R zen-browser/desktop -p zen.macos-universal.dmg
+            hdiutil attach zen.macos-universal.dmg -nobrowse -readonly -mountpoint /tmp/zen-dmg
+            ditto /tmp/zen-dmg/*.app "$RUNNER_TEMP/Zen.app"
+            echo "ZEN_BINARY=$RUNNER_TEMP/Zen.app/Contents/MacOS/zen" >> "$GITHUB_ENV"
+          else
+            gh release download $tag -R zen-browser/desktop -p zen.linux-x86_64.tar.xz
+            tar xf zen.linux-x86_64.tar.xz -C "$RUNNER_TEMP"
+            echo "ZEN_BINARY=$RUNNER_TEMP/zen/zen" >> "$GITHUB_ENV"
+            # Ubuntu's AppArmor blocks the browser's own sandbox
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+      - run: npm test
+
+  report:
+    name: Open an issue when a Zen update breaks something
+    needs: zen
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions: { issues: write }
+    steps:
+      - env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+        run: |
+          title="Daily check fails with the current Zen"
+          body="Failed run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          open=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then gh issue comment "$open" --body "$body"; else gh issue create --title "$title" --body "$body"; fi

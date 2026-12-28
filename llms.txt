@@ -1,0 +1,11 @@
+# ZenHands
+
+> Open-source MCP server, CLI and add-on that lets AI agents (Claude Code, Codex, Cursor, Gemini CLI, any MCP client) work in the user's own signed-in Zen Browser, in background tabs, while the user keeps browsing. macOS and Linux, Node.js 22.2+, MIT license, no dependencies.
+
+Install: `npm install -g github:jindratilk/zenhands`, then `zenhands setup`.
+Claude Code: `claude mcp add --scope user zenhands -- zenhands mcp`
+Codex: `codex mcp add zenhands -- zenhands mcp`
+
+- [README](https://github.com/jindratilk/zenhands/blob/main/README.md): setup, tools, security, FAQ
+- [Agent skill](https://github.com/jindratilk/zenhands/blob/main/skills/zenhands/SKILL.md): how an agent should use it
+- [Security policy](https://github.com/jindratilk/zenhands/blob/main/SECURITY.md)

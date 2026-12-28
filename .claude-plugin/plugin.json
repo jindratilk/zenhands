@@ -1,0 +1,11 @@
+{
+  "name": "zenhands",
+  "version": "0.1.0",
+  "description": "Lets Claude Code work in your signed-in Zen Browser, in marked background tabs, while you keep browsing.",
+  "author": { "name": "jindratilk", "url": "https://github.com/jindratilk" },
+  "homepage": "https://github.com/jindratilk/zenhands",
+  "repository": "https://github.com/jindratilk/zenhands",
+  "license": "MIT",
+  "keywords": ["zen-browser", "mcp", "browser-automation"],
+  "mcpServers": { "zenhands": { "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/bin/zenhands.mjs", "mcp"] } }
+}

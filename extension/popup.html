@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><title>ZenHands</title>
+<style>
+  :root { color-scheme: light dark; --coral: #f76f53; --line: light-dark(rgb(0 0 0 / .08), rgb(255 255 255 / .1)); --soft: light-dark(rgb(0 0 0 / .05), rgb(255 255 255 / .08));
+    --softer: light-dark(rgb(0 0 0 / .035), rgb(255 255 255 / .05)); --quiet: light-dark(#6d6966, #a8a29e); --out: cubic-bezier(.23, 1, .32, 1) }
+  * { box-sizing: border-box }
+  body { width: 300px; margin: 0; padding: 8px; font: 13px/18px system-ui, -apple-system, sans-serif; color: light-dark(#1f1c1b, #f3f0ee); background: light-dark(#fff, #242120); user-select: none; cursor: default }
+  p { margin: 0 } button { all: unset; box-sizing: border-box; cursor: pointer; transition: background-color .15s ease, scale .14s var(--out) } button:active { scale: .98 }
+  button:focus-visible { outline: 2px solid var(--coral); outline-offset: 1px }
+  .agent + .agent { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line) }
+  .head { display: flex; align-items: center; gap: 9px; padding: 5px 5px 5px 10px; min-height: 38px }
+  .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--coral) } .idle .dot { opacity: .5 } .stopped .dot { background: #a09b97 }
+  .who { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .who span { font-weight: 400; color: var(--quiet) }
+  .act { padding: 4px 12px; border-radius: 99px; background: var(--soft); font-weight: 500 } .act:hover { background: light-dark(rgb(0 0 0 / .1), rgb(255 255 255 / .15)) }
+  .tab { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border-radius: 9px } .tab:hover { background: var(--soft) }
+  .tab img, .tab i { flex: none; width: 16px; height: 16px; border-radius: 4px } .tab i { background: var(--soft) } .tab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  .empty { padding: 14px 14px 16px; text-align: center } .empty svg { width: 34px; height: 34px; margin-bottom: 8px } .empty b { display: block; font-weight: 600 } .empty p { color: var(--quiet); margin-top: 3px; text-wrap: balance }
+  code { display: block; margin-top: 10px; padding: 7px; border-radius: 8px; background: var(--softer); font: 12px/16px ui-monospace, monospace; user-select: all }
+  #share { display: block; width: 100%; margin-top: 8px; padding: 8px 10px; border-radius: 9px; background: var(--soft); text-align: center; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } #share:hover { background: light-dark(rgb(0 0 0 / .1), rgb(255 255 255 / .15)) }
+  @media (prefers-reduced-motion: no-preference) { .working .dot { animation: b 1.6s ease-in-out infinite alternate } } @keyframes b { to { opacity: .4 } }
+  [hidden] { display: none !important }
+</style>
+<main id="agents"></main>
+<section class="empty" id="empty" hidden>
+  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.3 3.900c-.4-1 .6-2 1.600-1.600l12.800 4.900c1.100.4 1 2-.1 2.300l-5 1.300c-.4.1-.7.400-.8.800l-1.300 5c-.3 1.100-1.900 1.200-2.300.1z" fill="#f76f53"/></svg>
+  <b id="title"></b><p id="hint"></p><code id="command" hidden>zenhands setup</code>
+</section>
+<button id="share" hidden></button>
+<script src="popup.js"></script>
