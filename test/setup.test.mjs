@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
+import { once } from "node:events";
+import { createServer } from "node:net";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -30,4 +32,25 @@ test("versions agree everywhere", () => {
   const { version } = read("package.json");
   assert.equal(read("extension/manifest.json").version, version);
   assert.equal(read(".claude-plugin/plugin.json").version, version);
+});
+
+test("a shell command says which agent runs it", async () => {
+  const socket = join(mkdtempSync(join(tmpdir(), "zhs-")), "s");
+  const server = createServer().listen(socket);
+  await once(server, "listening");
+  const { CLAUDECODE, CLAUDE_CODE_SESSION_ID, CODEX_THREAD_ID, ZENHANDS_NAME, ZENHANDS_SESSION, ...clean } = process.env;
+  for (const [env, name, session] of [
+    [{ CLAUDECODE: "1", CLAUDE_CODE_SESSION_ID: "c1" }, "Claude Code", "c1"], [{ CODEX_THREAD_ID: "x1" }, "Codex", "x1"],
+    [{ CLAUDECODE: "1", CLAUDE_CODE_SESSION_ID: "c1", CODEX_THREAD_ID: "x1" }, "Codex", "x1"], [{}, "Your agent", "cli"],
+    [{ CODEX_THREAD_ID: "x1", ZENHANDS_NAME: "Shopper", ZENHANDS_SESSION: "s1" }, "Shopper", "s1"],
+  ]) {
+    const child = execFile(process.execPath, [join(root, "bin/zenhands.mjs"), "tabs"], { env: { ...clean, ...env, ZENHANDS_SOCKET: socket } }, () => {});
+    const [connection] = await once(server, "connection");
+    const [data] = await once(connection, "data");
+    const { hello } = JSON.parse(String(data).split("\n")[0]);
+    assert.deepEqual([hello.name, hello.session], [name, session]);
+    connection.destroy();
+    child.kill();
+  }
+  server.close();
 });

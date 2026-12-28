@@ -171,6 +171,10 @@ No. Claude in Chrome is an extension for Chromium browsers, and Zen is based on 
 
 Yes. The agent works in its own tabs without switching yours or bringing the window forward. Pages in those tabs keep running as if they were visible, so animations and lazy loading don't stall.
 
+### Which name does the tab show?
+
+The agent's own: "Claude Code", "Codex", or whatever name your MCP client reports. In a shell, ZenHands recognizes Claude Code and Codex. Set `ZENHANDS_NAME` to show any other name.
+
 ### Can several agents use Zen at the same time?
 
 Yes. Each one has its own tabs and can't touch the others'. In a shell, give each agent its own `ZENHANDS_SESSION`.

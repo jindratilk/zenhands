@@ -104,8 +104,12 @@ else if (["setup", "doctor", "uninstall"].includes(command)) {
   await (await import("../src/setup.mjs"))[command]({ ...o, version }).catch(e => fail(e.message));
 } else if (!Object.hasOwn(commands, command)) fail(`Unknown command "${command}". Run zenhands --help.`);
 else {
-  const session = o.session ?? process.env.ZENHANDS_SESSION ?? process.env.CLAUDE_CODE_SESSION_ID ?? "cli";
-  const name = process.env.ZENHANDS_NAME ?? (process.env.CLAUDECODE ? "Claude Code" : o.session ?? process.env.ZENHANDS_SESSION ?? "Your agent");
+  const { env } = process;
+  // Codex first: people start it from Claude Code, and it then sees both agents' variables
+  const [agent, agentSession] = env.CODEX_THREAD_ID ? ["Codex", env.CODEX_THREAD_ID] : env.CLAUDECODE ? ["Claude Code", env.CLAUDE_CODE_SESSION_ID] : [];
+  const chosen = o.session ?? env.ZENHANDS_SESSION;
+  const session = chosen ?? agentSession ?? "cli";
+  const name = env.ZENHANDS_NAME ?? agent ?? chosen ?? "Your agent";
   const client = new Client({ session, name, version });
   try {
     const [tool, input = {}] = commands[command](args);

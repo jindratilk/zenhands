@@ -78,6 +78,7 @@ export async function startZen({ basic = false, prefs = {} } = {}) {
   const env = { ...process.env, HOME: dir, CFFIXED_USER_HOME: dir, ZENHANDS_HOME: join(dir, "zh"), ZENHANDS_SESSION: "test", MOZ_CRASHREPORTER_DISABLE: "1", MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1" };
   delete env.CLAUDECODE;
   delete env.CLAUDE_CODE_SESSION_ID;
+  delete env.CODEX_THREAD_ID;
 
   // The real installer writes the bridge, the manifest and the two settings
   execFileSync(process.execPath, ["--input-type=module", "-e",
